@@ -13,7 +13,9 @@ A multimodal sentiment analysis pipeline combining **BERT** (text) and **CLIP** 
 | BERT + CLIP gated fusion | MVSA-Single | 0.7084 |
 | BERT text-only (reference) | Tweet Sentiment | 0.7782 |
 
-The fusion model matches but does not significantly outperform the text-only baseline. This is a documented finding, not an oversight — see [Why the image branch contributes little](#why-the-image-branch-contributes-little).
+The MVSA-Single scores are on the same 731 held-out tweets, so those three rows are directly comparable. The last row is a different dataset and is there for reference only.
+
+The fusion model matches the text-only baseline but does not beat it: a gain of 0.0005 is far too small to mean anything on 731 tweets. This is a documented finding, not an oversight — see [Why the image branch contributes little](#why-the-image-branch-contributes-little).
 
 ---
 ## Screenshots
@@ -39,7 +41,7 @@ Tweet image ──►  CLIP (ViT-B/32)           ──►  Image embedding (512
                   (frozen encoder)                  └──► Linear projection (512→768)
 ```
 
-**Gated fusion:** a learned gate computes per-sample weights `[w_bert, w_clip]` that sum to 1, controlling how much each modality contributes to the final prediction. On text-obvious inputs BERT dominates (~98%); on ambiguous text CLIP contributes more (~5-6%).
+**Gated fusion:** a learned gate computes per-sample weights `[w_bert, w_clip]` that sum to 1, controlling how much each modality contributes to the final prediction. Across the 731 test tweets the image branch gets 2.5% of the weight on average (median 1.6%), and never more than 12.5%.
 
 ---
 
@@ -59,7 +61,7 @@ Key findings:
 - **Overall label agreement is only 53.3%** (2592/4869) — nearly half the dataset has conflicting text and image labels.
 - **Neutral class image agreement is just 24.5%** (470/1921) — images carry almost no signal for neutral sentiment.
 
-The gated fusion model correctly learned to down-weight the image branch as a result. This is rational behavior given the data, not a model failure. True multimodal gains would require either a less noisy dataset or fine-tuning CLIP on MVSA images directly.
+The model is trained on the **text** label, so an image that disagrees with the text is noise to it. That is a likely reason the gate learned to give the image branch so little weight, though the text branch also starts from an already fine-tuned BERT, which may add to the effect. A less noisy dataset, or fine-tuning CLIP on MVSA images, would be the next things to test.
 
 ---
 
@@ -67,24 +69,21 @@ The gated fusion model correctly learned to down-weight the image branch as a re
 
 ```
 multimodal-sentiment-analyzer/
-├── data/
-│   ├── raw/                  # MVSA-Single zip
-│   └── processed/            # train/val/test splits
 ├── outputs/
 │   ├── plots/                # EDA charts, training curves
 │   ├── checkpoints/          # saved model weights (not tracked)
-│   └── baseline.json         # BERT text-only F1 on MVSA
-├── models/
-│   ├── text_branch.py
-│   ├── image_branch.py
-│   └── fusion_model.py
+│   ├── baseline.json         # BERT text-only F1 on MVSA
+│   ├── clip_scores.json      # CLIP image-only F1 and split sizes
+│   └── fusion_results.json   # fusion F1 and gain over BERT
+├── screenshots/              # Gradio demo
 ├── stage1_eda.py             # Tweet sentiment dataset EDA
 ├── stage1b_mvsa_eda.py       # MVSA-Single EDA
 ├── stage2_bert.py            # BERT on tweet sentiment (reference baseline)
 ├── stage2b_bert_mvsa.py      # BERT text-only on MVSA (fair baseline)
-├── stage3_clip.py            # CLIP image embeddings on MVSA
+├── stage3_clip.py            # CLIP image embeddings on MVSA, creates the shared split
 ├── stage4_fusion.py          # Gated BERT + CLIP fusion model
 ├── stage5_gradio.py          # Gradio demo
+├── regenerate_plots.py       # Redraws the result charts
 ├── requirements.txt
 └── README.md
 ```
@@ -116,11 +115,11 @@ py -3.12 stage1b_mvsa_eda.py
 # Stage 2 — BERT baseline on tweet sentiment (reference)
 py -3.12 stage2_bert.py
 
+# Stage 3 — CLIP image embeddings on MVSA (run before 2b: it creates the train/val/test split)
+py -3.12 stage3_clip.py
+
 # Stage 2b — BERT baseline on MVSA (fair comparison)
 py -3.12 stage2b_bert_mvsa.py
-
-# Stage 3 — CLIP image embeddings on MVSA
-py -3.12 stage3_clip.py
 
 # Stage 4 — Gated fusion model
 py -3.12 stage4_fusion.py
