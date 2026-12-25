@@ -171,4 +171,4 @@ py -3.12 stage5_gradio.py
 
 ## License
 
-MIT, see [LICENSE](LICENSE). This covers the code. The MVSA-Single and TweetEval data, any samples of them shown in the plots and screenshots, and the pretrained BERT and CLIP models keep their own licences.
+MIT, see [LICENSE](LICENSE). This covers the code. The MVSA-Single and Tweet Sentiment data, any samples of them shown in the plots and screenshots, and the pretrained BERT and CLIP models keep their own licences.
