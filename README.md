@@ -168,3 +168,7 @@ py -3.12 stage5_gradio.py
 ## Author
 
 [rajput-t](https://github.com/rajput-t)
+
+## License
+
+MIT, see [LICENSE](LICENSE). This covers the code. The MVSA-Single and TweetEval data, any samples of them shown in the plots and screenshots, and the pretrained BERT and CLIP models keep their own licences.
